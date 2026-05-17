@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { height: 100%; }
+body { @apply bg-bg text-fg font-sans; }
+code, pre { @apply font-mono; }
+
+.card { @apply bg-panel border border-border rounded-lg; }
+.btn  { @apply inline-flex items-center px-3 py-1.5 rounded-md text-sm border border-border bg-panel hover:bg-border transition-colors; }
+.btn-primary { @apply bg-accent text-white border-accent hover:opacity-90; }
+.btn-danger  { @apply bg-danger text-white border-danger hover:opacity-90; }
+.pill { @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs border; }

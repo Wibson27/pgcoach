@@ -1,0 +1,129 @@
+name: pgcoach
+
+services:
+  target-db:
+    build:
+      context: ./docker/target-db
+    container_name: pgcoach-target-db
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: acme
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=all
+      - -c
+      - pg_stat_statements.max=10000
+      - -c
+      - track_activity_query_size=4096
+      - -c
+      - track_io_timing=on
+    ports:
+      - "5433:5432"
+    volumes:
+      - target_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d acme"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  coach-db:
+    image: postgres:16-alpine
+    container_name: pgcoach-coach-db
+    environment:
+      POSTGRES_USER: ${COACH_DB_USER}
+      POSTGRES_PASSWORD: ${COACH_DB_PASSWORD}
+      POSTGRES_DB: ${COACH_DB_NAME}
+    ports:
+      - "5434:5432"
+    volumes:
+      - coach_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${COACH_DB_USER} -d ${COACH_DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: pgcoach-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.python
+    container_name: pgcoach-api
+    command: ["pgcoach-api"]
+    env_file: .env
+    depends_on:
+      coach-db:
+        condition: service_healthy
+      target-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./pgcoach:/app/pgcoach
+      - ./migrations:/app/migrations
+      - ./alembic.ini:/app/alembic.ini
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.python
+    container_name: pgcoach-worker
+    command: ["pgcoach-worker"]
+    env_file: .env
+    depends_on:
+      api:
+        condition: service_started
+      coach-db:
+        condition: service_healthy
+      target-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./pgcoach:/app/pgcoach
+
+  workload:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.python
+    container_name: pgcoach-workload
+    command: ["pgcoach-workload"]
+    env_file: .env
+    depends_on:
+      target-db:
+        condition: service_healthy
+    volumes:
+      - ./pgcoach:/app/pgcoach
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE}
+        NEXT_PUBLIC_API_TOKEN: ${NEXT_PUBLIC_API_TOKEN}
+    container_name: pgcoach-web
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  target_db_data:
+  coach_db_data:
