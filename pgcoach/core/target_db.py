@@ -40,10 +40,10 @@ _QUERY_BLOCKLIST_PREFIXES = (
     "DEALLOCATE",
     "RESET ",
     "DISCARD",
-    "SELECT pg_",
-    "SELECT hypopg",
-    "SELECT current_",
-    "SELECT version",
+    "SELECT PG_",
+    "SELECT HYPOPG",
+    "SELECT CURRENT_",
+    "SELECT VERSION",
 )
 
 

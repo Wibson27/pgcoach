@@ -21,12 +21,12 @@ pgcoach is a small, self-hostable take on the same shape, with the LLM scoped to
 ```
                      ┌────────────────────┐
                      │  Next.js dashboard │
-                     │  http://:3000      │
+                     │  http://:3001      │
                      └─────────┬──────────┘
                                │  REST + SSE
                      ┌─────────▼──────────┐
                      │  FastAPI (api)     │   uvicorn, sse-starlette
-                     │  http://:8000      │
+                     │  http://:8013      │
                      └─────────┬──────────┘
                                │  asyncpg/SQLAlchemy
                      ┌─────────▼──────────┐
@@ -50,17 +50,34 @@ pgcoach is a small, self-hostable take on the same shape, with the LLM scoped to
                      └────────────────────┘
 ```
 
-Six containers via `docker compose up`:
+Seven containers via `docker compose up`:
 
-| Service       | Image                | Role |
-|---------------|----------------------|------|
-| `target-db`   | postgres:16 + hypopg | The database being watched. Seeded SaaS schema. |
-| `coach-db`    | postgres:16-alpine   | Stores observations, plans, regressions, recommendations. |
-| `redis`       | redis:7-alpine       | Pub/sub between worker → api → browser. |
-| `api`         | python:3.12          | FastAPI REST + SSE. |
-| `worker`      | python:3.12          | Polling loop + LangGraph agent. |
-| `workload`    | python:3.12          | Fires realistic SELECTs at `target-db` to give it traffic. |
-| `web`         | node:20              | Next.js 15 dashboard. |
+| Service       | Image                | Port | Role |
+|---------------|----------------------|------|------|
+| `target-db`   | postgres:16 + hypopg | `5437` | The database being watched. Seeded SaaS schema. |
+| `coach-db`    | postgres:16-alpine   | `5438` | Stores observations, plans, regressions, recommendations. |
+| `redis`       | redis:7-alpine       | `6384` | Pub/sub between worker → api → browser. |
+| `api`         | python:3.12-slim     | `8013` | FastAPI REST + SSE. |
+| `worker`      | python:3.12-slim     | — | Polling loop + LangGraph agent. |
+| `workload`    | python:3.12-slim     | — | Fires realistic SELECTs at `target-db` to give it traffic. |
+| `web`         | node:20-alpine       | `3001` | Next.js 15 dashboard. |
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| API framework | FastAPI, Uvicorn, Pydantic v2 |
+| Agent | LangGraph, langchain-openai (GPT-4o-mini default) |
+| Database | PostgreSQL 16 (x2), asyncpg (async), psycopg v3 (sync target access) |
+| Extensions | pg_stat_statements (query stats), hypopg (hypothetical indexes) |
+| ORM / migrations | SQLAlchemy 2.0 (async), Alembic |
+| Real-time | Redis pub/sub, SSE via sse-starlette |
+| Frontend | Next.js 15, React 19, TanStack Query, Recharts, Tailwind CSS |
+| Serialization | orjson |
+| Logging | structlog (JSON) |
+| Testing | pytest, pytest-asyncio |
 
 ---
 
@@ -110,7 +127,8 @@ Every `PGCOACH_POLL_INTERVAL_SECONDS` (default 30):
 
 1. **Docker Desktop** (or Docker Engine + Compose v2).
 2. **An OpenAI API key**. Get one at <https://platform.openai.com/api-keys>.
-3. Copy `.env.example` to `.env` and fill in:
+3. Ports `5437`, `5438`, `6384`, `8013`, `3001` available.
+4. Copy `.env.example` to `.env` and fill in:
    ```
    OPENAI_API_KEY=sk-your-real-key-here
    ```
@@ -126,10 +144,10 @@ make logs        # tail logs
 make ps          # see service status
 ```
 
-- Dashboard:  <http://localhost:3000>
-- API docs:   <http://localhost:8000/docs>
-- target-db:  `localhost:5433` (psql with user `postgres`, password `postgres`)
-- coach-db:   `localhost:5434`
+- Dashboard:  <http://localhost:3001>
+- API docs:   <http://localhost:8013/docs>
+- target-db:  `localhost:5437` (psql with user `postgres`, password `postgres`)
+- coach-db:   `localhost:5438`
 
 First-time startup takes a minute: target-db seeds ~650k rows, coach-db runs migrations, the worker starts polling, the workload generator starts firing queries. Within 30-60s you'll see queries appear on the dashboard and recommendations follow shortly.
 

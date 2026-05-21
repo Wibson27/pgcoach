@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     # ---- API ----
     api_token: str = Field(default="dev-token-change-me", alias="PGCOACH_API_TOKEN")
     cors_origins: str = Field(
-        default="http://localhost:3000", alias="PGCOACH_API_CORS_ORIGINS"
+        default="http://localhost:3001", alias="PGCOACH_API_CORS_ORIGINS"
     )
 
     # ---- Worker ----

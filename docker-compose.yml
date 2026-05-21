@@ -21,7 +21,7 @@ services:
       - -c
       - track_io_timing=on
     ports:
-      - "5433:5432"
+      - "5437:5432"
     volumes:
       - target_db_data:/var/lib/postgresql/data
     healthcheck:
@@ -38,7 +38,7 @@ services:
       POSTGRES_PASSWORD: ${COACH_DB_PASSWORD}
       POSTGRES_DB: ${COACH_DB_NAME}
     ports:
-      - "5434:5432"
+      - "5438:5432"
     volumes:
       - coach_db_data:/var/lib/postgresql/data
     healthcheck:
@@ -51,7 +51,7 @@ services:
     image: redis:7-alpine
     container_name: pgcoach-redis
     ports:
-      - "6379:6379"
+      - "6384:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -73,7 +73,7 @@ services:
       redis:
         condition: service_healthy
     ports:
-      - "8000:8000"
+      - "8013:8000"
     volumes:
       - ./pgcoach:/app/pgcoach
       - ./migrations:/app/migrations
@@ -120,7 +120,7 @@ services:
         NEXT_PUBLIC_API_TOKEN: ${NEXT_PUBLIC_API_TOKEN}
     container_name: pgcoach-web
     ports:
-      - "3000:3000"
+      - "3001:3000"
     depends_on:
       - api
 

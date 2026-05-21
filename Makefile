@@ -20,8 +20,8 @@ help:
 up:
 	docker compose --env-file .env up --build -d
 	@echo ""
-	@echo "Dashboard:  http://localhost:3000"
-	@echo "API docs:   http://localhost:8000/docs"
+	@echo "Dashboard:  http://localhost:3001"
+	@echo "API docs:   http://localhost:8013/docs"
 
 down:
 	docker compose down
@@ -39,7 +39,7 @@ migrate:
 	docker compose run --rm api alembic upgrade head
 
 seed:
-	docker compose exec target-db psql -U postgres -d acme -f /docker-entrypoint-initdb.d/02_seed.sql
+	docker compose exec target-db psql -U postgres -d acme -f /docker-entrypoint-initdb.d/03_seed.sql
 
 psql-target:
 	docker compose exec target-db psql -U postgres -d acme

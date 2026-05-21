@@ -32,5 +32,5 @@ jobs:
       - run: npm run lint || true   # ESLint is best-effort in v1
       - run: npm run build
         env:
-          NEXT_PUBLIC_API_BASE: http://localhost:8000
+          NEXT_PUBLIC_API_BASE: http://localhost:8013
           NEXT_PUBLIC_API_TOKEN: ci-token
